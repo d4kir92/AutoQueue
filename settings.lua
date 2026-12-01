@@ -89,8 +89,9 @@ function AutoQueue:InitSettings()
 		["name"] = "AutoQueue",
 		["icon"] = AutoQueue:GetAddonIcon(),
 		["dbtab"] = AQTAB,
-		["vTT"] = {{format("|T%s:16:16:0:0|t AutoQueue", AutoQueue:GetAddonIcon()),"v" .. AutoQueue:GetVersion()}, {AutoQueue:Trans("LID_LEFTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_SHIFTRIGHTCLICK"), AutoQueue:Trans("LID_HIDEMINIMAPBUTTON")}},
+		["vTT"] = {{format("|T%s:16:16:0:0|t AutoQueue", AutoQueue:GetAddonIcon()),"v" .. AutoQueue:GetVersion()}, {AutoQueue:Trans("LID_LEFTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_RIGHTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_SHIFTRIGHTCLICK"), AutoQueue:Trans("LID_HIDEMINIMAPBUTTON")}},
 		["funcL"] = function() AutoQueue:ToggleSettings() end,
+		["funcR"] = function() AutoQueue:ToggleSettings() end,
 		["funcSR"] = function()
 			AutoQueue:SV(AQTAB, "MMBTN", false)
 			AutoQueue:MSG("Minimap Button is now hidden.")
