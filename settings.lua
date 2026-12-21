@@ -70,6 +70,7 @@ function AutoQueue:InitSettings()
 
 	aqset:SuspendLayout()
 	aqset:AddSearch()
+	aqset:AddDiscordFooter("https://discord.gg/ANzs7J9ZpA")
 	AddCategory("GENERAL")
 	AddCheckbox("MMBTN", AutoQueue:GetWoWBuild() ~= "RETAIL", function(value)
 		if value then
