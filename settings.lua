@@ -1,8 +1,7 @@
--- By D4KiR
 local _, AutoQueue = ...
 local aqset = nil
-local DEFAULT_WIDTH = 420
-local DEFAULT_HEIGHT = 320
+local DEFAULT_WIDTH = 640
+local DEFAULT_HEIGHT = 400
 function AutoQueue:ToggleSettings()
 	if aqset == nil then return end
 	aqset:Toggle()
@@ -26,15 +25,6 @@ local function SetCollapsed(key, collapsed)
 	end
 end
 
-local function AddCategory(key, level)
-	aqset:AddCategory({
-		["label"] = "LID_" .. key,
-		["key"] = key,
-		["search"] = key,
-		["level"] = level
-	})
-end
-
 local function AddCheckbox(key, default, func)
 	aqset:AddCheckbox({
 		["label"] = "LID_" .. key,
@@ -50,15 +40,37 @@ end
 function AutoQueue:InitSettings()
 	AQTAB = AQTAB or {}
 	AutoQueue:SetVersion()
+	AutoQueue:InitLanguage({
+		["getDB"] = function() return AQTAB end,
+		["key"] = "LANGUAGE"
+	})
+	AutoQueue:InitAddonDesign({
+		["getDB"] = function() return AQTAB end,
+		["key"] = "DESIGN",
+		["default"] = "modern"
+	})
+	AQTAB["WHATSNEW"] = AQTAB["WHATSNEW"] or {}
+	AutoQueue.WhatsNew = AutoQueue:CreateUIWhatsNew({
+		["name"] = "AutoQueueWhatsNew",
+		["title"] = format("|T%s:16:16:0:0|t AutoQueue v%s", AutoQueue:GetAddonIcon(), AutoQueue:GetVersion()),
+		["db"] = AQTAB["WHATSNEW"],
+		["since"] = "2026-12-28",
+		["getSettings"] = function() return aqset end
+	})
 	AutoQueue:AddSlash("aq", AutoQueue.ToggleSettings)
 	AutoQueue:AddSlash("autoqueue", AutoQueue.ToggleSettings)
+	local savedWidth = AutoQueue:GV(AQTAB, "WINDOWWIDTH", DEFAULT_WIDTH)
+	if savedWidth < 560 then savedWidth = DEFAULT_WIDTH end
 	aqset = AutoQueue:CreateUIWindow({
 		["name"] = "AutoQueueSettings",
 		["pTab"] = {"CENTER"},
-		["width"] = AutoQueue:GV(AQTAB, "WINDOWWIDTH", DEFAULT_WIDTH),
+		["width"] = savedWidth,
 		["height"] = AutoQueue:GV(AQTAB, "WINDOWHEIGHT", DEFAULT_HEIGHT),
-		["minWidth"] = 360,
-		["minHeight"] = 240,
+		["minWidth"] = 560,
+		["minHeight"] = 300,
+		["navigation"] = "pages",
+		["navWidth"] = 192,
+		["design"] = AutoQueue:GetDesign(),
 		["onResize"] = function(width, height)
 			AutoQueue:SV(AQTAB, "WINDOWWIDTH", width)
 			AutoQueue:SV(AQTAB, "WINDOWHEIGHT", height)
@@ -71,33 +83,61 @@ function AutoQueue:InitSettings()
 	aqset:SuspendLayout()
 	aqset:AddSearch()
 	aqset:AddDiscordFooter("https://discord.gg/ANzs7J9ZpA")
-	AddCategory("GENERAL")
-	AddCheckbox("MMBTN", AutoQueue:GetWoWBuild() ~= "RETAIL", function(value)
-		if value then
-			AutoQueue:ShowMMBtn("AutoQueue")
-		else
-			AutoQueue:HideMMBtn("AutoQueue")
-		end
-	end)
-
+	aqset:AddCategory({
+		["label"] = "LID_NAV_FEATURES",
+		["key"] = "FEATURES",
+		["search"] = "FEATURES REQUEUE",
+		["level"] = 1,
+		["navIcon"] = "Interface\\Icons\\INV_Misc_GroupLooking",
+		["navSection"] = "LID_NAV_FEATURES"
+	})
 	AddCheckbox("REQUEUE", true, function()
 		AutoQueue:UpdateDelistBtn()
 		AutoQueue:UpdateRelistBtn()
 	end)
+
+	aqset:AddCategory({
+		["label"] = "LID_GENERAL",
+		["key"] = "GENERAL",
+		["search"] = "GENERAL",
+		["level"] = 1,
+		["navIcon"] = "Interface\\Icons\\Trade_Engineering",
+		["navSection"] = "LID_NAV_ADDON"
+	})
+	aqset:AddAddonGeneralSettings({
+		["getDB"] = function() return AQTAB end,
+		["mmBtnName"] = "AutoQueue",
+		["mmBtnKey"] = "MMBTN",
+		["mmBtnDefault"] = AutoQueue:GetWoWBuild() ~= "RETAIL",
+		["compKey"] = "ADDONCOMPARTMENT",
+		["designAdded"] = "2026-12-28",
+		["compAdded"] = "2026-12-28",
+		["whatsNew"] = AutoQueue.WhatsNew,
+		["whatsNewAdded"] = "2026-12-28"
+	})
 
 	aqset:ResumeLayout()
 	AutoQueue:CreateMinimapButton({
 		["name"] = "AutoQueue",
 		["icon"] = AutoQueue:GetAddonIcon(),
 		["dbtab"] = AQTAB,
-		["vTT"] = {{format("|T%s:16:16:0:0|t AutoQueue", AutoQueue:GetAddonIcon()),"v" .. AutoQueue:GetVersion()}, {AutoQueue:Trans("LID_LEFTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_RIGHTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_SHIFTRIGHTCLICK"), AutoQueue:Trans("LID_HIDEMINIMAPBUTTON")}},
+		["addoncompEnabled"] = AutoQueue:GV(AQTAB, "ADDONCOMPARTMENT", true),
+		["vTT"] = {{format("|T%s:16:16:0:0|t AutoQueue", AutoQueue:GetAddonIcon()), "v" .. AutoQueue:GetVersion()}, {AutoQueue:Trans("LID_LEFTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_RIGHTCLICK"), AutoQueue:Trans("LID_OPENSETTINGS")}, {AutoQueue:Trans("LID_SHIFTRIGHTCLICK"), AutoQueue:Trans("LID_HIDEMINIMAPBUTTON")}},
 		["funcL"] = function() AutoQueue:ToggleSettings() end,
 		["funcR"] = function() AutoQueue:ToggleSettings() end,
 		["funcSR"] = function()
 			AutoQueue:SV(AQTAB, "MMBTN", false)
 			AutoQueue:MSG("Minimap Button is now hidden.")
 			AutoQueue:HideMMBtn("AutoQueue")
+			if aqset then aqset:SyncMMBtn("AutoQueue", false) end
 		end,
 		["dbkey"] = "MMBTN"
 	})
+	if C_Timer and C_Timer.After then
+		C_Timer.After(2, function()
+			if not InCombatLockdown() and AutoQueue.WhatsNew then AutoQueue.WhatsNew:ShowIfNew() end
+		end)
+	elseif not InCombatLockdown() and AutoQueue.WhatsNew then
+		AutoQueue.WhatsNew:ShowIfNew()
+	end
 end
